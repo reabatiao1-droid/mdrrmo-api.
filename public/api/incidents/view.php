@@ -81,6 +81,8 @@ try {
         );
     }
 
+    ensureEmergencyIncidentsTable($pdo);
+
     $hasPhotoTable = incidentPhotosTableExists($pdo);
     $sql = $hasPhotoTable
         ? '

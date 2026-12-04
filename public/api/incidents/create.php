@@ -145,45 +145,83 @@ try {
     }
 
     $pdo = getDatabaseConnection();
+    ensureEmergencyIncidentsTable($pdo);
 
-    $sql = "
-        INSERT INTO public.emergency_incidents (
-            emergency_type,
-            latitude,
-            longitude,
-            gps_accuracy,
-            geom,
-            description,
-            persons_affected,
-            status,
-            reported_at,
-            updated_at
-        ) VALUES (
-            :emergency_type,
-            :latitude,
-            :longitude,
-            :gps_accuracy,
-            ST_SetSRID(ST_MakePoint(:geom_longitude, :geom_latitude), 4326),
-            :description,
-            :persons_affected,
-            'reported',
-            CURRENT_TIMESTAMP,
-            CURRENT_TIMESTAMP
-        )
-        RETURNING incident_id, reported_at
-    ";
+    if (emergencyIncidentsHasGeomColumn($pdo)) {
+        $sql = "
+            INSERT INTO public.emergency_incidents (
+                emergency_type,
+                latitude,
+                longitude,
+                gps_accuracy,
+                geom,
+                description,
+                persons_affected,
+                status,
+                reported_at,
+                updated_at
+            ) VALUES (
+                :emergency_type,
+                :latitude,
+                :longitude,
+                :gps_accuracy,
+                ST_SetSRID(ST_MakePoint(:geom_longitude, :geom_latitude), 4326),
+                :description,
+                :persons_affected,
+                'reported',
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+            )
+            RETURNING incident_id, reported_at
+        ";
 
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute([
-        ':emergency_type' => $emergencyType,
-        ':latitude' => $latitude,
-        ':longitude' => $longitude,
-        ':gps_accuracy' => $accuracy,
-        ':geom_longitude' => $longitude,
-        ':geom_latitude' => $latitude,
-        ':description' => $description,
-        ':persons_affected' => $personsAffected,
-    ]);
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            ':emergency_type' => $emergencyType,
+            ':latitude' => $latitude,
+            ':longitude' => $longitude,
+            ':gps_accuracy' => $accuracy,
+            ':geom_longitude' => $longitude,
+            ':geom_latitude' => $latitude,
+            ':description' => $description,
+            ':persons_affected' => $personsAffected,
+        ]);
+    } else {
+        $sql = "
+            INSERT INTO public.emergency_incidents (
+                emergency_type,
+                latitude,
+                longitude,
+                gps_accuracy,
+                description,
+                persons_affected,
+                status,
+                reported_at,
+                updated_at
+            ) VALUES (
+                :emergency_type,
+                :latitude,
+                :longitude,
+                :gps_accuracy,
+                :description,
+                :persons_affected,
+                'reported',
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+            )
+            RETURNING incident_id, reported_at
+        ";
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            ':emergency_type' => $emergencyType,
+            ':latitude' => $latitude,
+            ':longitude' => $longitude,
+            ':gps_accuracy' => $accuracy,
+            ':description' => $description,
+            ':persons_affected' => $personsAffected,
+        ]);
+    }
 
     $incident = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$incident) {

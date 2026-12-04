@@ -61,6 +61,8 @@ try {
         throw new RuntimeException('Database helper did not return a valid PDO connection.');
     }
 
+    ensureEmergencyIncidentsTable($pdo);
+
     if (!incidentPhotosTableExists($pdo)) {
         sendPhotoJsonError(404, 'No incident photo stored.');
     }

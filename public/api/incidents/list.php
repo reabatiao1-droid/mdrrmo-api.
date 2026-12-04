@@ -95,6 +95,8 @@ try {
         );
     }
 
+    ensureEmergencyIncidentsTable($pdo);
+
     /**
      * Build the incident query, left-joining persistent incident photos when available.
      */
